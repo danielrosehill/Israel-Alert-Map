@@ -1,0 +1,22 @@
+{
+  "appId": "com.danielrosehill.israelgeomap",
+  "appName": "Israel Alert Map",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "*.oref.org.il",
+      "*.basemaps.cartocdn.com",
+      "*.tile.openstreetmap.org"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f0f13"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

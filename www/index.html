@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Israel Alert Map</title>
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- Local Alert Overlay -->
+  <div id="local-alert-overlay" class="local-overlay hidden"></div>
+
+  <!-- Status Bar -->
+  <header id="status-bar">
+    <div id="status-indicator" class="status-calm">
+      <span id="status-dot"></span>
+      <span id="status-text">No Active Threats</span>
+    </div>
+    <div id="health-indicator">
+      <span id="health-dot"></span>
+      <span id="health-text">connecting...</span>
+    </div>
+    <div id="active-count">0</div>
+  </header>
+
+  <!-- Tab Content -->
+  <main id="content">
+    <!-- Tab 1: National Map -->
+    <div id="tab-map" class="tab-panel active">
+      <div id="map-national" class="map-container"></div>
+      <div id="legend" class="map-legend">
+        <div class="legend-title">Alert Types</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#e94560"></span> Rockets / Missiles</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#e94560"></span> UAV Intrusion</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ff9800"></span> Early Warning</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#4ecca3"></span> All Clear</div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Jerusalem Close-up -->
+    <div id="tab-jerusalem" class="tab-panel">
+      <div id="map-jerusalem" class="map-container"></div>
+    </div>
+
+    <!-- Tab 3: Latest Alerts -->
+    <div id="tab-alerts" class="tab-panel">
+      <div id="alerts-list" class="alerts-container">
+        <div class="no-alerts-message">
+          <div class="no-alerts-icon">&#x2714;</div>
+          <div>No recent alerts</div>
+          <div class="no-alerts-sub">Polling Pikud HaOref every 15 seconds</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Settings -->
+    <div id="tab-settings" class="tab-panel">
+      <div class="settings-container">
+        <h2 class="settings-title">Settings</h2>
+
+        <div class="settings-section">
+          <div class="settings-label">Monitored Area</div>
+          <div class="settings-desc">Full-screen alert when this area is under attack</div>
+          <select id="area-select" class="settings-select"></select>
+        </div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Audio Alerts</span>
+            <input type="checkbox" id="toggle-audio" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">Siren tone on red alerts in your area</div>
+        </div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Vibration</span>
+            <input type="checkbox" id="toggle-vibration" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">Haptic feedback on alerts</div>
+        </div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Voice Announcements</span>
+            <input type="checkbox" id="toggle-speech" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">Text-to-speech alert readout</div>
+        </div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Auto-Zoom Map</span>
+            <input type="checkbox" id="toggle-autozoom" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">Map zooms to active alerts automatically</div>
+        </div>
+
+        <div class="settings-section settings-about">
+          <div class="settings-label">About</div>
+          <div class="settings-desc">
+            Israel Alert Map v1.1<br>
+            Data: Pikud HaOref / Home Front Command<br>
+            Polygons: MIT &mdash; amitfin/oref_alert<br>
+            Tiles: CARTO / OpenStreetMap
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav id="tab-bar">
+    <button class="tab-btn active" data-tab="tab-map">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>
+      <span>Map</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-jerusalem">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      <span>Jerusalem</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-alerts">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <span>Alerts</span>
+      <span id="alert-badge" class="badge hidden">0</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-settings">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

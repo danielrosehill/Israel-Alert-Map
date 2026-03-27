@@ -1,0 +1,23 @@
+{
+  "name": "israel-geomap",
+  "version": "1.0.0",
+  "description": "Real-time Israel alert map - Pikud HaOref geo-visualization",
+  "main": "www/index.html",
+  "scripts": {
+    "build": "echo 'Static app — no build step needed'",
+    "cap:init": "npx cap init 'Israel Alert Map' com.danielrosehill.israelgeomap --web-dir www",
+    "cap:add-android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "cap:build-debug": "cd android && ./gradlew assembleDebug",
+    "cap:build-release": "cd android && ./gradlew assembleRelease"
+  },
+  "author": "Daniel Rosehill",
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^8.3.0",
+    "@capacitor/cli": "^8.3.0",
+    "@capacitor/core": "^8.3.0",
+    "@capacitor/preferences": "^8.0.1"
+  }
+}
