@@ -128,6 +128,17 @@ let vibrationEnabled = getSetting("vibration", true);
 let speechEnabled = getSetting("speech", false);
 let autoZoomEnabled = getSetting("auto-zoom", true);
 
+// TTS modes
+let ttsStatusEnabled = getSetting("tts-status", false);       // Announce all alert statuses
+let ttsVolumeEnabled = getSetting("tts-volume", false);       // TTS on alert volume threshold
+let ttsVolumeThreshold = parseInt(getSetting("tts-volume-threshold", "50"), 10);
+const TTS_VOLUME_THRESHOLDS = [10, 20, 50, 100, 200, 300, 400, 500, 600, 700, 800];
+
+// Track last announced count to avoid repeating
+let lastAnnouncedCount = -1;
+let lastVolumeAnnounceTime = 0;
+const VOLUME_ANNOUNCE_COOLDOWN = 60000; // Don't repeat volume TTS more than once per minute
+
 // ── Initialization ───────────────────────────────────────────────────────────
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -139,6 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   startPolling();
   setInterval(updateHealthIndicator, 5000);
   setInterval(updateRelativeTimes, 30000);
+  enableBackgroundMode();
 });
 
 function setupTabs() {
@@ -179,6 +191,42 @@ function setupSettings() {
   bindToggle("toggle-vibration", vibrationEnabled, v => { vibrationEnabled = v; setSetting("vibration", v); });
   bindToggle("toggle-speech", speechEnabled, v => { speechEnabled = v; setSetting("speech", v); });
   bindToggle("toggle-autozoom", autoZoomEnabled, v => { autoZoomEnabled = v; setSetting("auto-zoom", v); });
+
+  // TTS status toggle
+  bindToggle("toggle-tts-status", ttsStatusEnabled, v => { ttsStatusEnabled = v; setSetting("tts-status", v); });
+
+  // TTS volume toggle + threshold dropdown
+  bindToggle("toggle-tts-volume", ttsVolumeEnabled, v => {
+    ttsVolumeEnabled = v;
+    setSetting("tts-volume", v);
+    const thresholdGroup = document.getElementById("tts-threshold-group");
+    if (thresholdGroup) thresholdGroup.style.display = v ? "block" : "none";
+  });
+
+  const thresholdSelect = document.getElementById("tts-threshold-select");
+  if (thresholdSelect) {
+    TTS_VOLUME_THRESHOLDS.forEach(t => {
+      const el = document.createElement("option");
+      el.value = t;
+      el.textContent = `${t}+ simultaneous alerts`;
+      if (t === ttsVolumeThreshold) el.selected = true;
+      thresholdSelect.appendChild(el);
+    });
+    thresholdSelect.addEventListener("change", () => {
+      ttsVolumeThreshold = parseInt(thresholdSelect.value, 10);
+      setSetting("tts-volume-threshold", ttsVolumeThreshold);
+    });
+  }
+
+  // Show threshold dropdown if volume TTS is already enabled
+  const thresholdGroup = document.getElementById("tts-threshold-group");
+  if (thresholdGroup && ttsVolumeEnabled) thresholdGroup.style.display = "block";
+
+  // Battery optimization button
+  const batteryBtn = document.getElementById("btn-battery-opt");
+  if (batteryBtn) {
+    batteryBtn.addEventListener("click", requestBatteryOptimizationExemption);
+  }
 }
 
 function bindToggle(id, initial, onChange) {
@@ -377,6 +425,11 @@ function processAlerts(freshAlerts) {
   }
 
   updateStatusBar();
+
+  // TTS announcements
+  announceAlertStatus();
+  announceVolumeThreshold();
+
   previousAlertAreas = new Set(currentAlerts.keys());
 }
 
@@ -557,6 +610,93 @@ function speakAlert(message) {
   const u = new SpeechSynthesisUtterance(message);
   u.rate = 0.9; u.volume = 1;
   window.speechSynthesis.speak(u);
+}
+
+function speakTTS(message) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(message);
+  u.rate = 0.9; u.volume = 1;
+  window.speechSynthesis.speak(u);
+}
+
+// ── TTS: Announce All Statuses ──────────────────────────────────────────────
+
+function announceAlertStatus() {
+  if (!ttsStatusEnabled) return;
+  const active = [...currentAlerts.values()].filter(a => a.category !== 13);
+  const count = active.length;
+
+  // Don't re-announce same count
+  if (count === lastAnnouncedCount) return;
+  lastAnnouncedCount = count;
+
+  if (count === 0) {
+    speakTTS("All clear. No active alerts across Israel.");
+  } else {
+    const redCount = active.filter(a => a.category !== 14).length;
+    const warningCount = active.filter(a => a.category === 14).length;
+    let msg = `${count} active alert${count !== 1 ? "s" : ""} across Israel.`;
+    if (redCount > 0 && warningCount > 0) {
+      msg += ` ${redCount} red alert${redCount !== 1 ? "s" : ""}, ${warningCount} warning${warningCount !== 1 ? "s" : ""}.`;
+    } else if (redCount > 0) {
+      msg += ` ${redCount} red alert${redCount !== 1 ? "s" : ""}.`;
+    } else {
+      msg += ` ${warningCount} warning${warningCount !== 1 ? "s" : ""}.`;
+    }
+    speakTTS(msg);
+  }
+}
+
+// ── TTS: Alert Volume Threshold ─────────────────────────────────────────────
+
+function announceVolumeThreshold() {
+  if (!ttsVolumeEnabled) return;
+  const now = Date.now();
+  if (now - lastVolumeAnnounceTime < VOLUME_ANNOUNCE_COOLDOWN) return;
+
+  const active = [...currentAlerts.values()].filter(a => a.category !== 13);
+  const count = active.length;
+
+  if (count >= ttsVolumeThreshold) {
+    lastVolumeAnnounceTime = now;
+    const severity = getSeverity(count);
+    speakTTS(`Alert volume threshold reached. ${count} simultaneous alerts. Severity level: ${severity.label}.`);
+  }
+}
+
+// ── Background Service & Battery Optimization ───────────────────────────────
+
+function getBackgroundMode() {
+  if (window.Capacitor && window.Capacitor.Plugins) {
+    return window.Capacitor.Plugins.BackgroundMode || null;
+  }
+  return null;
+}
+
+function requestBatteryOptimizationExemption() {
+  const bg = getBackgroundMode();
+  if (bg && bg.disableBatteryOptimizations) {
+    bg.disableBatteryOptimizations();
+  } else if (bg && bg.requestDisableBatteryOptimizations) {
+    bg.requestDisableBatteryOptimizations();
+  } else {
+    alert("To ensure reliable background alerts, please disable battery optimization for this app in your device Settings > Apps > Israel Alert Map > Battery > Unrestricted.");
+  }
+}
+
+function enableBackgroundMode() {
+  const bg = getBackgroundMode();
+  if (!bg) return;
+  bg.enable();
+  bg.setSettings({
+    title: "Israel Alert Map",
+    text: "Monitoring alerts in background",
+    icon: "ic_launcher",
+    color: "#e94560",
+    resume: true,
+    silent: false,
+  });
 }
 
 // ── Alert Feed (Tab 3) ──────────────────────────────────────────────────────

@@ -17,6 +17,9 @@
   "plugins": {
     "CapacitorHttp": {
       "enabled": true
+    },
+    "BackgroundMode": {
+      "enabled": true
     }
   }
 }

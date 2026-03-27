@@ -96,7 +96,7 @@
             <input type="checkbox" id="toggle-speech" />
             <span class="toggle-slider"></span>
           </label>
-          <div class="settings-desc">Text-to-speech alert readout</div>
+          <div class="settings-desc">Text-to-speech alert readout for your monitored area</div>
         </div>
 
         <div class="settings-section">
@@ -108,10 +108,44 @@
           <div class="settings-desc">Map zooms to active alerts automatically</div>
         </div>
 
+        <div class="settings-divider"></div>
+        <div class="settings-section-header">Edge TTS Announcements</div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Announce All Statuses</span>
+            <input type="checkbox" id="toggle-tts-status" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">TTS announces national alert status changes (e.g. "3 active alerts across Israel")</div>
+        </div>
+
+        <div class="settings-section">
+          <label class="settings-toggle">
+            <span>Alert Volume TTS</span>
+            <input type="checkbox" id="toggle-tts-volume" />
+            <span class="toggle-slider"></span>
+          </label>
+          <div class="settings-desc">TTS announcement when simultaneous alerts exceed a threshold (excludes "All Clear")</div>
+          <div id="tts-threshold-group" class="settings-sub" style="display:none;">
+            <div class="settings-label settings-sub-label">Threshold</div>
+            <select id="tts-threshold-select" class="settings-select"></select>
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-header">Background Operation</div>
+
+        <div class="settings-section">
+          <div class="settings-label">Battery Optimization</div>
+          <div class="settings-desc">Disable battery optimization so the app can reliably poll for alerts in the background.</div>
+          <button id="btn-battery-opt" class="settings-button">Disable Battery Optimization</button>
+        </div>
+
         <div class="settings-section settings-about">
           <div class="settings-label">About</div>
           <div class="settings-desc">
-            Israel Alert Map v1.1<br>
+            Israel Alert Map v1.2<br>
             Data: Pikud HaOref / Home Front Command<br>
             Polygons: MIT &mdash; amitfin/oref_alert<br>
             Tiles: CARTO / OpenStreetMap
